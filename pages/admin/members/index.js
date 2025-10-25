@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Step,
   StepLabel,
@@ -10,16 +10,15 @@ import {
 import { useRouter } from 'next/router';
 import DashboardLayout from '../../../components/layouts/dashboard';
 import { BiUser } from 'react-icons/bi';
+import { styled } from '@mui/material/styles';
 import StepConnector, {
   stepConnectorClasses,
 } from '@mui/material/StepConnector';
-import { styled } from '@mui/material/styles';
 import Check from '@mui/icons-material/Check';
 import Personal from '../../../components/members/update/Personal';
-import CareerPage from '../../../components/members/update/career/CareerPage';
-import Parental from '../../../components/members/update/Parental';
-import Department from '../../../components/members/update/Department';
 import MemberComplete from '../../../components/members/update/MemberComplete';
+import { useMembers } from '../../../shared/domain/application/members';
+import toast from 'react-hot-toast';
 
 const QontoConnector = styled(StepConnector)(() => ({
   [`&.${stepConnectorClasses.alternativeLabel}`]: {
@@ -95,18 +94,24 @@ function QontoStepIcon(props) {
   );
 }
 
-const steps = [0, 1, 2, 3];
+const steps = [0];
 const pageTitle = [
   'Personal Information',
-  'Career/Discipline',
-  'Parental Information',
-  'Unit/Ministry/Department/Role',
   'Complete',
 ];
 
 const Members = () => {
   const router = useRouter();
+  const { id } = router.query;
+  const { addMember, editMember, loading } = useMembers();
   const [activeStep, setActiveStep] = useState(0);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      setIsEditMode(true);
+    }
+  }, [id]);
 
   const handleBack = () => {
     setActiveStep((prevActiveStep) => prevActiveStep - 1);
@@ -116,12 +121,21 @@ const Members = () => {
     setActiveStep((prevActiveStep) => prevActiveStep + 1);
   };
 
+  const handleMemberSuccess = () => {
+    toast.success(isEditMode ? 'Member updated successfully!' : 'Member created successfully!');
+    router.push('/admin/membersList');
+  };
+
+  const handleMemberCancel = () => {
+    router.push('/admin/membersList');
+  };
+
   return (
     <DashboardLayout>
       {/* page title */}
       <div className='-tw-mt-12 tw-py-5 md:tw-py-4'>
         <span className=' tw-pl-10 tw-text-2xl tw-font-bold tw-tracking-wider tw-text-white lg:tw-pl-5 lg:tw-text-3xl'>
-          Update Member
+          {isEditMode ? 'Edit Member' : 'Add Member'}
         </span>
       </div>
 
@@ -176,28 +190,13 @@ const Members = () => {
           </div>
         ) : (
           <div className=''>
-            {activeStep === 0 && <Personal />}
-            {activeStep === 1 && <CareerPage />}
-            {activeStep === 2 && <Parental />}
-            {activeStep === 3 && <Department />}
-            <div className='tw-mx-auto tw-flex tw-max-w-screen-lg tw-justify-between tw-pt-5'>
-              <Button
-                color='inherit'
-                disabled={activeStep === 0}
-                onClick={handleBack}
-                sx={{ mr: 1 }}
-                className='tw-mx-2 tw-rounded-full tw-px-4 tw-capitalize'
-              >
-                Back
-              </Button>
-              <Button
-                variant='contained'
-                onClick={handleNext}
-                className='tw-mx-2 tw-rounded-full tw-bg-green-600 tw-px-4 tw-capitalize hover:tw-bg-green-700'
-              >
-                {activeStep === steps.length - 1 ? 'Finish' : 'Continue'}
-              </Button>
-            </div>
+            {activeStep === 0 && (
+              <Personal 
+                memberId={id}
+                onSuccess={handleMemberSuccess}
+                onCancel={handleMemberCancel}
+              />
+            )}
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ import {
 } from "../../shared/domain/constants";
 import { useLogin } from "../domain/application";
 import { getChurchName, parseError } from "../../shared/utils";
+import toast from "react-hot-toast";
 
 export const useFeatHook = () => {
   const [ChurchName, setChurchName] = useState("");
@@ -26,9 +27,6 @@ export const useFeatHook = () => {
     email: "",
   });
 
-  const [showError, setShowError] = useState(false);
-
-  const [errorMessage, setErrorMessage] = useState("");
 
   const handleShowPassword = () => {
     setShowPassword(!showPassword);
@@ -53,17 +51,21 @@ export const useFeatHook = () => {
       try {
         setLoading(true);
         e.preventDefault();
-        setErrorMessage("");
-        setShowError(true);
         const response = await login(churchUserCred);
 
         storeUserInfo(response, USER_STORE, true);
         setLoading(false);
+        
+        // Show success message
+        toast.success("Login successful! Welcome back.");
+        
         goToDahsboard();
       } catch (error) {
-        setShowError(true);
-        setErrorMessage(parseError(error));
         setLoading(false);
+        
+        // Parse and show error message
+        const errorMessage = parseError(error);
+        toast.error(errorMessage || "Login failed. Please try again.");
       }
     },
     [churchUserCred, goToDahsboard, login, storeUserInfo]
@@ -89,8 +91,6 @@ export const useFeatHook = () => {
   return {
     state: {
       ChurchName,
-      showError,
-      errorMessage,
       IS_MOUNTED,
       USER,
       showPassword,

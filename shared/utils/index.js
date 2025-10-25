@@ -13,15 +13,34 @@ export const parseError = (error) => {
   try {
     if (error) {
       if (typeof error.response !== "undefined") {
+        // Handle Unboxed API error format
         if (
           error.response &&
           error.response.data &&
           error.response.data.errors
         ) {
-          if (error.response.data.errors.length > 0) {
-            return error.response.data.errors.join(", ");
+          // Handle Laravel validation errors format: { "field": ["error1", "error2"] }
+          const errors = error.response.data.errors;
+          if (typeof errors === 'object') {
+            const errorMessages = Object.values(errors).flat();
+            return errorMessages.join(", ");
+          }
+          // Handle array format
+          if (Array.isArray(errors) && errors.length > 0) {
+            return errors.join(", ");
           }
         }
+        
+        // Handle general error message
+        if (
+          error.response &&
+          error.response.data &&
+          error.response.data.message
+        ) {
+          return error.response.data.message;
+        }
+        
+        // Handle error field
         if (
           error.response &&
           error.response.data &&
@@ -30,6 +49,7 @@ export const parseError = (error) => {
           return error.response.data.error;
         }
       }
+      
       if (typeof error.message !== "undefined") {
         return error.message;
       }
@@ -41,6 +61,8 @@ export const parseError = (error) => {
   } catch (err) {
     return "Failed to establish a network connection";
   }
+  
+  return "An unexpected error occurred";
 };
 
 export const getChurchName = () => {

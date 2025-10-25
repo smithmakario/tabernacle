@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import {
@@ -16,6 +16,8 @@ import { BiUser } from "react-icons/bi";
 import { styled, alpha } from "@mui/material/styles";
 import SearchIcon from "@mui/icons-material/Search";
 import EmptyMembersList from "../../../components/members/update/EmptyMembersList";
+import { useMembers } from "../../../shared/domain/application/members";
+import toast from "react-hot-toast";
 //
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -75,16 +77,11 @@ const columns = [
   { id: "name", label: "Name", minWidth: 170 },
   { id: "email", label: "Email", minWidth: 170 },
   {
-    id: "gender",
-    label: "Gender",
-    minWidth: 90,
-  },
-  {
     id: "marital_status",
-    label: "Marital\u00a0status",
+    label: "Marital Status",
     minWidth: 170,
   },
-  { id: "extension", label: "Extension", minWidth: 150 },
+  { id: "current_extension", label: "Extension", minWidth: 150 },
   { id: "ministry", label: "Ministry", minWidth: 120 },
   {
     id: "action",
@@ -93,28 +90,20 @@ const columns = [
     options: (value) => {
       return (
         <span className="tw-flex tw-flex-row">
-          <Link passHref href={`/admin/membersView/`}>
+          <Link passHref href={`/admin/membersView/${value}`}>
             <Button
               variant="contained"
               size="small"
               className="tw-ml-3 tw-rounded-full tw-bg-green-600 tw-px-2 tw-text-xs tw-font-light tw-uppercase hover:tw-bg-green-700 lg:tw-px-6 lg:tw-text-sm"
-              onClick={() => {
-                console.log("value", value);
-                // handleSubmit(value);
-              }}
             >
               View
             </Button>
           </Link>
-          <Link passHref href={`/admin/members/`}>
+          <Link passHref href={`/admin/members/${value}`}>
             <Button
               variant="contained"
               size="small"
               className="tw-ml-3 tw-rounded-full tw-bg-transparent tw-px-2 tw-text-xs tw-font-light tw-uppercase tw-text-green-600 hover:tw-bg-inherit lg:tw-px-6 lg:tw-text-sm"
-              onClick={() => {
-                console.log("value", value);
-                // handleSubmit(value);
-              }}
             >
               Edit
             </Button>
@@ -125,156 +114,66 @@ const columns = [
   },
 ];
 
-function createData(
-  id,
-  name,
-  email,
-  gender,
-  marital_status,
-  extension,
-  ministry,
-  action
-) {
-  return {
-    id,
-    name,
-    email,
-    gender,
-    marital_status,
-    extension,
-    ministry,
-    action,
-  };
-}
-
-const tableData = [
-  createData(
-    1,
-    "Oni Babatope",
-    "Babatope@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    1
-  ),
-  createData(
-    2,
-    "Ibukun",
-    "Ibukun@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    2
-  ),
-  createData(
-    3,
-    "Joba Funsho",
-    "Funsho@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    3
-  ),
-  createData(
-    4,
-    "Famous Paul",
-    "Paul@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    4
-  ),
-  createData(
-    5,
-    "Sisanmi Smith",
-    "Smith@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    5
-  ),
-  createData(
-    6,
-    "Popoola Dolapo",
-    "dolapo@gmail.com",
-    "Male",
-    "Single",
-    "Lekki",
-    "Media",
-    6
-  ),
-  createData(
-    7,
-    "Oni Babatope",
-    "Babatope@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    7
-  ),
-  createData(
-    8,
-    "Ibukun",
-    "Ibukun@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    8
-  ),
-  createData(
-    9,
-    "Joba Funsho",
-    "Funsho@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    9
-  ),
-  createData(
-    10,
-    "Famous Paul",
-    "Paul@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    10
-  ),
-  createData(
-    11,
-    "Sisanmi Smith",
-    "Smith@gmail.com",
-    "Male",
-    "Married",
-    "Lekki",
-    "Media",
-    11
-  ),
-  createData(
-    12,
-    "Popoola Dolapo",
-    "dolapo@gmail.com",
-    "Male",
-    "Single",
-    "Lekki",
-    "Media",
-    12
-  ),
-];
+// Remove old static data - now using API
 
 const MembersList = () => {
   const router = useRouter();
+  const {
+    loading,
+    members,
+    pagination,
+    filterOptions,
+    fetchMembers,
+    fetchFilterOptions,
+  } = useMembers();
+
   // table components
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filters, setFilters] = useState({
+    career_discipline: "",
+    ministry: "",
+    marital_status: "",
+    extension: "",
+  });
+
+  // Load members on component mount
+  useEffect(() => {
+    loadMembers();
+    loadFilterOptions();
+  }, []);
+
+  // Load members when filters change
+  useEffect(() => {
+    loadMembers();
+  }, [page, rowsPerPage, searchTerm, filters]);
+
+  const loadMembers = async () => {
+    try {
+      const params = {
+        page: page + 1, // API uses 1-based pagination
+        per_page: rowsPerPage,
+        ...filters,
+      };
+
+      if (searchTerm) {
+        params.search = searchTerm;
+      }
+
+      await fetchMembers(params);
+    } catch (error) {
+      console.error("Error loading members:", error);
+    }
+  };
+
+  const loadFilterOptions = async () => {
+    try {
+      await fetchFilterOptions();
+    } catch (error) {
+      console.error("Error loading filter options:", error);
+    }
+  };
 
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
@@ -285,8 +184,28 @@ const MembersList = () => {
     setPage(0);
   };
 
-  const handleSubmit = () => {
-    console.log("handleSubmit");
+  const handleSearchChange = (event) => {
+    setSearchTerm(event.target.value);
+    setPage(0); // Reset to first page when searching
+  };
+
+  const handleFilterChange = (filterType, value) => {
+    setFilters(prev => ({
+      ...prev,
+      [filterType]: value
+    }));
+    setPage(0); // Reset to first page when filtering
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      career_discipline: "",
+      ministry: "",
+      marital_status: "",
+      extension: "",
+    });
+    setSearchTerm("");
+    setPage(0);
   };
 
   const [anchorElFilter, setAnchorElFilter] = useState(null);
@@ -298,10 +217,17 @@ const MembersList = () => {
   const openFilter = Boolean(anchorElFilter);
   const idFilter = openFilter ? "simple-popper" : undefined;
 
-  const [filter, setFilter] = useState("");
-
-  const handleChangeFilter = (event) => {
-    setFilter(event.target.value);
+  // Format member data for table display
+  const formatMemberData = (member) => {
+    return {
+      id: member.id,
+      name: `${member.first_name} ${member.last_name}`,
+      email: member.email,
+      marital_status: member.marital_status || "N/A",
+      current_extension: member.current_extension || "N/A",
+      ministry: member.ministry || "N/A",
+      action: member.id,
+    };
   };
 
   return (
@@ -343,6 +269,8 @@ const MembersList = () => {
                 <StyledInputBase
                   placeholder="Search…"
                   inputProps={{ "aria-label": "search" }}
+                  value={searchTerm}
+                  onChange={handleSearchChange}
                 />
               </Search>
               <Button
@@ -378,45 +306,71 @@ const MembersList = () => {
                   <Select
                     labelId="demo-simple-select-standard-label"
                     id="demo-simple-select-standard"
-                    value={filter}
-                    onChange={handleChangeFilter}
-                    label="Filter"
+                    value={filters.career_discipline}
+                    onChange={(e) => handleFilterChange('career_discipline', e.target.value)}
+                    label="Career Discipline"
                   >
                     <MenuItem value="">
-                      <em>None</em>
+                      <em>All</em>
                     </MenuItem>
-                    <MenuItem value={10}>Name</MenuItem>
-                    <MenuItem value={20}>Status</MenuItem>
-                    <MenuItem value={30}>Gender</MenuItem>
+                    {filterOptions?.career_disciplines?.map((option) => (
+                      <MenuItem key={option} value={option}>
+                        {option}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </div>
+              <div className="tw-flex tw-h-2/6 tw-flex-row tw-items-center tw-justify-between tw-bg-[#fff] tw-px-5 tw-text-sm tw-font-light tw-text-black tw-opacity-75">
+                <>Ministry</>
+                <FormControl
+                  variant="standard"
+                  className="tw-w-[15rem] lg:tw-w-[12.8rem]"
+                >
+                  <Select
+                    labelId="ministry-select"
+                    id="ministry-select"
+                    value={filters.ministry}
+                    onChange={(e) => handleFilterChange('ministry', e.target.value)}
+                    label="Ministry"
+                  >
+                    <MenuItem value="">
+                      <em>All</em>
+                    </MenuItem>
+                    {filterOptions?.ministries?.map((option) => (
+                      <MenuItem key={option} value={option}>
+                        {option}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
               </div>
               <div className="tw-flex tw-h-2/6 tw-flex-row tw-items-center tw-justify-end tw-bg-[#fff] tw-px-5 tw-text-black tw-opacity-75">
                 <Button
                   color="inherit"
-                  onClick={(e) => {
-                    handleClickFilter(e);
-                  }}
+                  onClick={clearFilters}
                   sx={{ mr: 1 }}
                   className="tw-rounded-full tw-px-4 tw-text-xs tw-capitalize tw-text-[#20A766]"
                 >
-                  Add Filter
+                  Clear Filters
                 </Button>
                 <Button
                   variant="contained"
-                  onClick={(e) => {
-                    handleClickFilter(e);
-                  }}
+                  onClick={handleClickFilter}
                   className="tw-ml-2 tw-rounded-full tw-bg-[#20A766] tw-px-2 tw-text-xs tw-capitalize hover:tw-bg-green-700"
                 >
-                  {"Search"}
+                  {"Close"}
                 </Button>
               </div>
             </Box>
           </Popper>
         </div>
 
-        {tableData.length === 0 ? (
+        {loading ? (
+          <div className="tw-flex tw-justify-center tw-py-8">
+            <Typography>Loading members...</Typography>
+          </div>
+        ) : members.length === 0 ? (
           <div>
             <EmptyMembersList />
             <Box
@@ -431,9 +385,7 @@ const MembersList = () => {
               <Button
                 variant="contained"
                 className="tw-mx-3 tw-rounded-full tw-bg-green-600 tw-px-4 tw-capitalize hover:tw-bg-green-700"
-                onClick={() => {
-                  handleSubmit();
-                }}
+                onClick={() => router.push('/admin/members')}
               >
                 Add Member
               </Button>
@@ -479,12 +431,13 @@ const MembersList = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {tableData
+                    {members
                       .slice(
                         page * rowsPerPage,
                         page * rowsPerPage + rowsPerPage
                       )
-                      .map((row) => {
+                      .map((member) => {
+                        const row = formatMemberData(member);
                         return (
                           <TableRow
                             hover
@@ -520,14 +473,13 @@ const MembersList = () => {
                 <TablePagination
                   rowsPerPageOptions={[10, 25, 100]}
                   component="div"
-                  count={tableData.length}
+                  count={pagination?.total || 0}
                   rowsPerPage={rowsPerPage}
                   page={page}
                   onPageChange={handleChangePage}
                   onRowsPerPageChange={handleChangeRowsPerPage}
                   style={{
                     color: "rgba(32, 167, 102, 1)",
-                    // backgroundColor: "inherit",
                     borderColor: "rgba(0, 0, 0, 1)",
                     borderTopWidth: 10,
                     borderBottomWidth: 10,

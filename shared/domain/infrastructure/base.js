@@ -16,16 +16,23 @@ server.interceptors.response.use(
   }
 );
 
-server.interceptors.request.use((config) => {
+server.interceptors.request.use((requestConfig) => {
   const user = getStoreFromLS(USER_STORE);
+  
+  // Add Authorization header if user is logged in
   if (
     user &&
     user.access_token &&
-    config &&
-    config.headers &&
-    !config.headers.Authorization
+    requestConfig &&
+    requestConfig.headers &&
+    !requestConfig.headers.Authorization
   )
-    config.headers.Authorization = `Bearer ${user.access_token}`;
+    requestConfig.headers.Authorization = `Bearer ${user.access_token}`;
 
-  return config;
+  // Add tenant header for multi-tenancy
+  if (config.TENANT_ID && requestConfig && requestConfig.headers) {
+    requestConfig.headers['X-Tenant'] = config.TENANT_ID;
+  }
+
+  return requestConfig;
 });

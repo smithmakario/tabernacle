@@ -13,7 +13,15 @@ export const loginChurchUser = async ({ email, password }) => {
     password,
   });
 
-  if (response.data) {
+  // Handle Unboxed API response format
+  if (response && response.token && response.user) {
+    return {
+      access_token: response.token,
+      user: response.user,
+    };
+  } else if (response && response.data) {
     return response.data;
-  } else throw response;
+  } else {
+    throw response;
+  }
 };
