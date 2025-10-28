@@ -5,9 +5,7 @@
   "scripts": {
     "dev": "NEXT_PUBLIC_APP_ENV=development next dev",
     "build": "NEXT_PUBLIC_APP_ENV=development next build",
-    "build:static": "NODE_ENV=production NEXT_PUBLIC_APP_ENV=production next build",
-    "export": "next export",
-    "start": "node server.js",
+    "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
@@ -28,7 +26,6 @@
     "camelcase": "^7.0.0",
     "chart.js": "^3.9.1",
     "country-region-data": "^2.6.0",
-    "express": "^4.21.2",
     "moment": "^2.29.4",
     "mui-tel-input": "^3.1.1",
     "nanoid": "3.3.4",

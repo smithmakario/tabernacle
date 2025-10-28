@@ -4,6 +4,30 @@
 
 ![landingPage22](https://user-images.githubusercontent.com/16826624/184107419-10020724-7608-4d9f-81c8-3fba771428f9.png)
 
+## Environment Setup 🔧
+
+This project now uses the Unboxed Laravel API backend. To set up the environment:
+
+1. Copy the example environment file:
+   ```bash
+   cp env.example .env.local
+   ```
+
+2. Update the environment variables in `.env.local`:
+   ```bash
+   # Base URL for the Unboxed API
+   NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api
+   
+   # Tenant ID for multi-tenancy (required for Unboxed API)
+   NEXT_PUBLIC_TENANT_ID=1
+   
+   # App Environment
+   NEXT_PUBLIC_APP_ENV=development
+   ```
+
+3. Make sure your Unboxed Laravel API is running on the specified URL
+4. Ensure the tenant ID exists in your Unboxed database
+
 ## Technologies Used 🛠
 
 - [Next.js](https://nextjs.org/learn/foundations/about-nextjs?utm_source=next-site&utm_medium=homepage-cta&utm_campaign=next-website)
